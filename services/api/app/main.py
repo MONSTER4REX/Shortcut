@@ -1,4 +1,5 @@
 """Shortcut API: FastAPI app exposing the contribution (write) and traveller (read) flows."""
+import time
 from datetime import datetime, timezone
 from typing import Any
 
@@ -25,12 +26,38 @@ SYNTHETIC_NOTICE = ("SYNTHETIC DEMO DATA: the pilot network, landmarks and servi
                     "Not travel guidance.")
 
 
+def wait_for_database(attempts: int = 60, delay_s: float = 2.0) -> None:
+    """On a first `docker compose up` Postgres initialises, restarts once, then accepts connections.
+    Retry instead of crashing so a fresh clone starts in one go."""
+    for attempt in range(1, attempts + 1):
+        try:
+            with engine.connect() as conn:
+                conn.execute(text("SELECT 1"))
+            return
+        except Exception as exc:  # database not ready yet
+            if attempt == attempts:
+                raise
+            print(f"Waiting for database ({attempt}/{attempts}): {type(exc).__name__}", flush=True)
+            time.sleep(delay_s)
+
+
 @app.on_event("startup")
 def startup():
-    Base.metadata.create_all(engine)
-    if config.SEED_DEMO_DATA:
-        with SessionLocal() as db:
-            seed(db)
+    wait_for_database()
+    for attempt in range(1, 6):
+        try:
+            Base.metadata.create_all(engine)
+            if config.SEED_DEMO_DATA:
+                with SessionLocal() as db:
+                    seed(db)
+            return
+        except Exception as exc:  # e.g. database restarted mid-setup
+            if attempt == 5:
+                raise
+            print(f"Database setup failed, retrying ({attempt}/5): {type(exc).__name__}", flush=True)
+            engine.dispose()
+            time.sleep(2)
+            wait_for_database()
 
 
 # ------------------------------------------------------------------ helpers
