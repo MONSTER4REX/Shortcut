@@ -27,7 +27,7 @@ Result: 18 passed on SQLite, 18 passed on PostgreSQL 16 + PostGIS 3.4.
 | Narration | Checkpoint order, landmark names and left/right preserved in all four languages. |
 | Navigation | Checkpoint progression to arrival, poor-accuracy fixes held as uncertain, single off-route fix treated as drift, sustained deviation triggers reroute. |
 | Transport | Parsing of a spoken shared-auto description, fare range reconciliation, walk + ride journey plan. |
-| No keys | App works with no WISPR, SARVAM or ANTHROPIC keys; status endpoints say "key not set". |
+| No keys | App works with no SARVAM, WISPR or ANTHROPIC keys. Sarvam says "key not set", Wispr says "API not publicly available (partners only)", and auto transcription never tries Wispr without a key. |
 
 ## 2. Browser walkthrough
 
@@ -47,8 +47,8 @@ Run with Playwright (Chromium, phone-size viewport) against `docker compose up` 
 
 ## 4. What is not tested
 
-* Wispr Flow transcription is written against the official REST documentation but has **not been validated live** (no API key). Use of Wispr Flow during development (dictation) is not claimed.
-* Sarvam fallback has not been validated live (no key).
+* Wispr Flow transcription is written against the official REST documentation but has **not been validated live**. Wispr's API page says it is not offered to new partners, so no key was available. Use of Wispr Flow during development (dictation) is not claimed unless the team records it here.
+* Sarvam was validated live once by the team (29 Nov 2026, on a team laptop with a real key, through auto mode): a test sentence was transcribed word for word. There is no automated live test and no accent or noise evaluation yet.
 * LLM extraction was not exercised in these tests; the rule-based extractor was used throughout.
 * Browser speech recognition depends on the browser (Chrome) and was not covered by automated tests.
 * No real GPS traces, real users, real streets or real field accuracy were tested. Accent and noise robustness on recorded audio is future work.

@@ -4,7 +4,7 @@ import { api } from "@/lib/api";
 import { WavRecorder } from "@/lib/audio";
 import { browserListen, browserSttAvailable } from "@/lib/speech";
 
-export type Provider = "wispr_flow" | "sarvam" | "browser_web_speech" | "typed_text";
+export type Provider = "sarvam" | "wispr_flow" | "browser_web_speech" | "typed_text";
 
 export default function VoiceInput({
   providers, language, value, onChange, placeholder, prompt, compact,
@@ -17,9 +17,9 @@ export default function VoiceInput({
   prompt?: string;
   compact?: boolean;
 }) {
-  const serverReady = providers?.wispr_flow?.configured || providers?.sarvam?.configured;
-  const defaultProvider: Provider = providers?.wispr_flow?.configured ? "wispr_flow"
-    : providers?.sarvam?.configured ? "sarvam" : browserSttAvailable() ? "browser_web_speech" : "typed_text";
+  const ready = (p: Provider) => !!providers?.[p]?.configured;
+  const defaultProvider: Provider = ready("sarvam") ? "sarvam" : ready("wispr_flow") ? "wispr_flow"
+    : browserSttAvailable() ? "browser_web_speech" : "typed_text";
   const [provider, setProvider] = useState<Provider>(defaultProvider);
   const [state, setState] = useState<"idle" | "recording" | "processing">("idle");
   const [error, setError] = useState<string | null>(null);
@@ -62,7 +62,7 @@ export default function VoiceInput({
       form.append("provider", provider);
       const res = await api("/speech/transcribe", { form });
       onChange({ text: res.text, provider: res.provider });
-      if (res.fallback_used) setError(`Wispr Flow failed, used disclosed fallback ${res.provider}.`);
+      if (res.fallback_used) setError(`First provider failed, used disclosed fallback ${res.provider.replace(/_/g, " ")}.`);
     } catch (e: any) {
       setError(e.message);
     } finally {
@@ -71,8 +71,8 @@ export default function VoiceInput({
   }
 
   const options: { id: Provider; label: string; ok: boolean; note: string }[] = [
-    { id: "wispr_flow", label: "Wispr Flow", ok: !!providers?.wispr_flow?.configured, note: providers?.wispr_flow?.message || "" },
-    { id: "sarvam", label: "Sarvam", ok: !!providers?.sarvam?.configured, note: providers?.sarvam?.message || "" },
+    { id: "sarvam", label: "Sarvam", ok: ready("sarvam"), note: providers?.sarvam?.message || "" },
+    { id: "wispr_flow", label: "Wispr Flow", ok: ready("wispr_flow"), note: providers?.wispr_flow?.message || "" },
     { id: "browser_web_speech", label: "Browser speech", ok: browserSttAvailable(), note: "Built-in browser recognition" },
     { id: "typed_text", label: "Type", ok: true, note: "Text fallback" },
   ];
@@ -85,20 +85,22 @@ export default function VoiceInput({
           <button key={o.id} type="button" role="radio" aria-checked={provider === o.id}
             onClick={() => setProvider(o.id)} title={o.note}
             className={`chip border ${provider === o.id ? "border-saffron-600 bg-saffron-50 text-saffron-700" : "border-stone-200 bg-white text-stone-600"}`}>
-            {o.label}{!o.ok && o.id !== "typed_text" ? " · key not set" : ""}
+            {o.label}{!o.ok && o.id === "sarvam" ? " · key not set" : ""}{!o.ok && o.id === "wispr_flow" ? " · partners only" : ""}
+            {!o.ok && o.id === "browser_web_speech" ? " · not in this browser" : ""}
           </button>
         ))}
       </div>
       {(provider === "wispr_flow" || provider === "sarvam") && !options.find((o) => o.id === provider)?.ok && (
         <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
-          {provider === "wispr_flow" ? "WISPR_API_KEY not set" : "SARVAM_API_KEY not set"}: add it to <code>.env</code> to transcribe
-          on the server. Browser speech or typing works without a key.
+          {provider === "wispr_flow"
+            ? <>Wispr Flow&apos;s API is not publicly available (partners only), so it is off. Use Sarvam, browser speech or typing.</>
+            : <>SARVAM_API_KEY not set: add it to <code>.env</code> to transcribe on the server. Browser speech or typing works without a key.</>}
         </p>
       )}
       {provider !== "typed_text" && (
         <div className="flex items-center gap-4">
           <button type="button" aria-label={state === "recording" ? "Stop recording" : "Start recording"}
-            disabled={state === "processing" || ((provider === "wispr_flow" || provider === "sarvam") && !serverReady)}
+            disabled={state === "processing" || ((provider === "wispr_flow" || provider === "sarvam") && !ready(provider))}
             onClick={state === "recording" ? stop : start}
             className={`flex ${compact ? "h-16 w-16" : "h-24 w-24"} shrink-0 items-center justify-center rounded-full text-white shadow-lg transition disabled:opacity-40 ${state === "recording" ? "animate-pulse bg-red-600" : "bg-saffron-600 hover:bg-saffron-700"}`}>
             {state === "recording" ? (

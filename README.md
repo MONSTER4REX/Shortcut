@@ -30,7 +30,7 @@ A local resident describes a shortcut by voice, in Hindi, Punjabi, English or Hi
 
 | Area | What works |
 |---|---|
-| Voice input | Browser recording to 16 kHz WAV, Wispr Flow adapter, Sarvam fallback, browser speech recognition, typed fallback. The raw transcript is kept unchanged. |
+| Voice input | Browser recording to 16 kHz WAV, Sarvam speech-to-text (primary, validated live), browser speech recognition and typing as fallbacks, optional Wispr Flow adapter. The raw transcript is kept unchanged. |
 | Voice to route | Rule-based Hinglish/Hindi/Punjabi extractor (always available), optional schema-constrained LLM. Neither can set coordinates or verification. |
 | Landmarks | Aliases in three scripts, informal terms ("chowk", "wali gali"), ambiguity detection |
 | GPS evidence | Quality checks, off-network segments kept as recorded (no snapping), junction checks, spoken-turn versus trace check, private raw trace |
@@ -58,8 +58,8 @@ Copy `.env.example` to `.env`, fill in what you have, and run `docker compose up
 
 | Variable | Enables | Without it |
 |---|---|---|
-| `WISPR_API_KEY` | Server-side Wispr Flow transcription (REST, 16 kHz WAV) | "WISPR_API_KEY not set"; browser speech or typing |
-| `SARVAM_API_KEY` | Disclosed fallback transcription | "SARVAM_API_KEY not set" |
+| `SARVAM_API_KEY` | Server-side Sarvam transcription of the recorded audio (primary speech-to-text) | "SARVAM_API_KEY not set"; browser speech or typing |
+| `WISPR_API_KEY` | Optional Wispr Flow transcription, only for teams with partner API access | "API not publicly available (partners only)" |
 | `ANTHROPIC_API_KEY` and `LLM_MODEL` | Schema-constrained LLM route extraction (both needed) | Deterministic rule-based extractor |
 
 Keys stay on the server and never reach the browser.
@@ -88,7 +88,7 @@ services/api/    FastAPI + SQLAlchemy + NetworkX on PostgreSQL/PostGIS (port 800
   app/navigation.py    checkpoint navigation state machine
   app/narration.py     multilingual directions that cannot change route meaning
   app/transport.py     informal transport parsing, fare reconciliation, multi-hop planning
-  app/speech.py        Wispr Flow adapter, Sarvam fallback, provider status
+  app/speech.py        Sarvam speech-to-text (primary), optional Wispr Flow adapter, provider status
   tests/               18 end-to-end API tests
 docs/            PRD, architecture, requirements tracker (140 rows), plan, test report
 docker-compose.yml   PostGIS + API + web
@@ -109,7 +109,8 @@ All 18 tests pass on both SQLite and PostGIS.
 
 ## Honest status
 
-* The Wispr Flow integration follows the official REST docs but has **not been validated live** (no API key yet). Sarvam has not been validated live either.
+* **Sarvam** is the speech-to-text service the app uses. It was validated live on 29 Nov 2026 with a real key: a test sentence was transcribed word for word.
+* **Wispr Flow** currently does not offer its API to new partners, so we could not get a key. The adapter, written against Wispr's public REST docs, stays in the code and switches on only if a partner key is set. It has not been validated live. We do not claim runtime use of Wispr Flow.
 * The judged surface is a **mobile-first web app**, not the React Native app proposed in the PRD. Web location works only while the page is open; background navigation needs the native app.
 * The base road network is a **synthetic fixture**, not imported OpenStreetMap data.
 * Identity is a persona switcher, not real authentication.
@@ -117,6 +118,6 @@ All 18 tests pass on both SQLite and PostGIS.
 
 ## Next
 
-Live Wispr Flow streaming, OpenStreetMap roads for one Chandigarh/Mohali ward, real sign-in, the native Expo app with background GPS and offline maps, and a recorded-audio accent and noise evaluation. See the [implementation plan](docs/IMPLEMENTATION_PLAN.md).
+Wispr Flow streaming if partner API access opens up, OpenStreetMap roads for one Chandigarh/Mohali ward, real sign-in, the native Expo app with background GPS and offline maps, and a recorded-audio accent and noise evaluation. See the [implementation plan](docs/IMPLEMENTATION_PLAN.md).
 
 Basemap © OpenStreetMap contributors.

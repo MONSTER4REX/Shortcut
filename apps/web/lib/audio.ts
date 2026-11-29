@@ -1,5 +1,5 @@
-/** Records microphone audio and converts it to 16 kHz mono 16-bit WAV, the format the Wispr Flow
- * REST API documents. Uses the browser's built-in noise suppression and echo cancellation. */
+/** Records microphone audio and converts it to 16 kHz mono 16-bit WAV, the format the Sarvam
+ * and Wispr Flow speech APIs accept. Uses the browser's built-in noise suppression and echo cancellation. */
 export class WavRecorder {
   private rec?: MediaRecorder;
   private chunks: Blob[] = [];

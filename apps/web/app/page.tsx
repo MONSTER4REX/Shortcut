@@ -167,8 +167,9 @@ function Home({ meta, goto }: { meta: any; goto: (t: string) => void }) {
       </Section>
       <Section title="Services in use">
         <ul className="space-y-1 text-sm">
-          <li>Speech: Wispr Flow · <b>{p?.wispr_flow?.message}</b></li>
-          <li>Fallback speech: Sarvam · <b>{p?.sarvam?.message}</b>; browser speech and typing always available</li>
+          <li>Speech: Sarvam (validated live) · <b>{p?.sarvam?.message}</b></li>
+          <li>Optional: Wispr Flow · <b>{p?.wispr_flow?.message}</b></li>
+          <li>Fallbacks: browser speech and typing, always available</li>
           <li>Extraction: <b>{p?.llm_extraction?.message}</b></li>
           <li>Database: <b>{meta?.database}</b> · Routing: NetworkX A* on base + verified community graph</li>
         </ul>

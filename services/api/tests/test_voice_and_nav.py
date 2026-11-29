@@ -120,7 +120,12 @@ def test_informal_transport_contribution_and_multihop(client):
 
 def test_meta_runs_without_keys(client):
     m = client.get("/api/v1/meta").json()
-    assert m["providers"]["wispr_flow"]["message"] == "WISPR_API_KEY not set"
-    r = client.post("/api/v1/speech/transcribe", files={"file": ("a.wav", b"RIFF0000WAVE" + b"\0" * 2000)},
-                    data={"provider": "wispr_flow"})
-    assert r.status_code == 503 and "WISPR_API_KEY not set" in r.json()["detail"]
+    assert m["providers"]["sarvam"]["message"] == "SARVAM_API_KEY not set"
+    assert m["providers"]["sarvam"]["role"] == "primary"
+    assert m["providers"]["wispr_flow"]["message"] == "API not publicly available (partners only)"
+    wav = b"RIFF0000WAVE" + b"\0" * 2000
+    r = client.post("/api/v1/speech/transcribe", files={"file": ("a.wav", wav)}, data={"provider": "auto"})
+    assert r.status_code == 503 and "SARVAM_API_KEY not set" in r.json()["detail"]
+    assert "Wispr" not in r.json()["detail"]  # auto never tries Wispr without a partner key
+    r = client.post("/api/v1/speech/transcribe", files={"file": ("a.wav", wav)}, data={"provider": "wispr_flow"})
+    assert r.status_code == 503 and "partners only" in r.json()["detail"]

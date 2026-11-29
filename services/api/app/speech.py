@@ -1,16 +1,18 @@
 """Speech intelligence (Engine 1): provider abstraction with honest status reporting.
 
-Wispr Flow adapter follows the documented REST API (api-docs.wisprflow.ai, read 2026-11-29):
+Sarvam (primary). Sarvam speech-to-text REST endpoint, POST https://api.sarvam.ai/speech-to-text with
+the 16 kHz WAV as multipart "file" and a BCP-47 language_code. Validated live by the team on
+29 Nov 2026 with a real key: a test sentence was transcribed word for word.
+
+Wispr Flow (optional, partners only). Wispr Flow's public page says the Voice Interface API is not
+being offered to new partners, so no key could be obtained. The adapter is kept, written against
+the documented REST API (api-docs.wisprflow.ai, read 2026-11-29):
   POST {WISPR_API_BASE}/api   Authorization: Bearer <API key>
   body: {"audio": <base64 16 kHz WAV>, "language": [ISO 639-1...], "context": {...}}
   200:  {"id", "text", "detected_language", "total_time", "generated_tokens"}
-The docs' sample request and OpenAPI block differ on whether language/context sit at the top
-level or inside the deprecated "properties" object; we send the documented top-level form.
-This adapter has NOT been exercised against the live service from this repository (no key).
+It has NOT been exercised against the live service and is used only if WISPR_API_KEY is set.
 
-Sarvam adapter targets the Sarvam speech-to-text REST endpoint. It is also unvalidated without
-a key and is disclosed as such. The browser Web Speech API path runs in the client and is
-reported by the client as provider "browser_web_speech".
+The browser Web Speech API path runs in the client and is reported as provider "browser_web_speech".
 """
 import base64
 
@@ -26,18 +28,24 @@ class ProviderUnavailable(Exception):
     pass
 
 
+WISPR_UNAVAILABLE = "API not publicly available (partners only)"
+
+
 def status() -> dict:
     return {
-        "wispr_flow": {
-            "configured": bool(config.WISPR_API_KEY),
-            "message": "Wispr Flow key set (server side)." if config.WISPR_API_KEY else "WISPR_API_KEY not set",
-            "validated_live": False,
-            "docs": "https://api-docs.wisprflow.ai/introduction",
-        },
         "sarvam": {
             "configured": bool(config.SARVAM_API_KEY),
             "message": "Sarvam key set (server side)." if config.SARVAM_API_KEY else "SARVAM_API_KEY not set",
+            "validated_live": True,
+            "role": "primary",
+        },
+        "wispr_flow": {
+            "configured": bool(config.WISPR_API_KEY),
+            "message": "Wispr Flow key set (server side, not validated live)." if config.WISPR_API_KEY
+            else WISPR_UNAVAILABLE,
             "validated_live": False,
+            "role": "optional",
+            "docs": "https://api-docs.wisprflow.ai/introduction",
         },
         "browser_web_speech": {"configured": True, "message": "Runs in the browser (vendor speech service); "
                                "availability depends on browser. Disclosed as the provider when used."},
@@ -59,7 +67,7 @@ def _check_wav(audio: bytes):
 
 def transcribe_wispr(audio: bytes, language: str, vocabulary: list[str]) -> dict:
     if not config.WISPR_API_KEY:
-        raise ProviderUnavailable("WISPR_API_KEY not set")
+        raise ProviderUnavailable(f"Wispr Flow: {WISPR_UNAVAILABLE}")
     _check_wav(audio)
     body = {"audio": base64.b64encode(audio).decode(), "language": [WISPR_LANGS.get(language, "hi")],
             "context": {"app": {"name": "Shortcut", "type": "other"}, "dictionary_context": vocabulary}}
@@ -88,9 +96,12 @@ def transcribe_sarvam(audio: bytes, language: str) -> dict:
 
 
 def transcribe(audio: bytes, language: str, provider: str, vocabulary: list[str]) -> dict:
-    """provider: 'wispr_flow' | 'sarvam' | 'auto' (Wispr first, then disclosed Sarvam fallback)."""
+    """provider: 'sarvam' | 'wispr_flow' | 'auto' (Sarvam first; Wispr Flow only if a partner key is set)."""
     errors = []
-    order = ["wispr_flow", "sarvam"] if provider == "auto" else [provider]
+    if provider == "auto":
+        order = ["sarvam"] + (["wispr_flow"] if config.WISPR_API_KEY else [])
+    else:
+        order = [provider]
     for p in order:
         try:
             res = transcribe_wispr(audio, language, vocabulary) if p == "wispr_flow" else transcribe_sarvam(audio, language)

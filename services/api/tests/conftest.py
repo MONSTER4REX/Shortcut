@@ -6,6 +6,7 @@ _db = tempfile.NamedTemporaryFile(suffix=".db", delete=False)
 os.environ["DATABASE_URL"] = os.environ.get("TEST_DATABASE_URL") or f"sqlite:///{_db.name}"
 os.environ.pop("ANTHROPIC_API_KEY", None)
 os.environ.pop("WISPR_API_KEY", None)
+os.environ.pop("SARVAM_API_KEY", None)
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
 import pytest  # noqa: E402

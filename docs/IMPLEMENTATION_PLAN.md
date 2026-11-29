@@ -5,7 +5,7 @@ Status as of 29 Nov 2026. See `REQUIREMENTS_TRACKER.csv` for per-requirement sta
 ## Done (hackathon prototype)
 
 1. Foundation: monorepo, FastAPI, Next.js, PostGIS via Docker Compose, synthetic pilot graph, MapLibre map, health check.
-2. Voice: browser recording to 16 kHz WAV, Wispr Flow adapter (unvalidated), Sarvam fallback (unvalidated), browser speech, typed fallback, extraction, clarification, correction, confirmation, persistence.
+2. Voice: browser recording to 16 kHz WAV, Sarvam speech-to-text (primary, validated live), Wispr Flow adapter (partners-only API, unvalidated), browser speech, typed fallback, extraction, clarification, correction, confirmation, persistence.
 3. Mapping: landmark aliases, GPS evidence quality, off-network reconstruction, junction validation, description-versus-trace check, verification lifecycle, independent confirmations, conflicts, publication.
 4. Routing: base and community graph, mode eligibility, A*, dynamic updates, base-versus-hybrid comparison, rendering.
 5. Navigation: template narration in four languages, checkpoint state machine, GPS uncertainty, drift versus deviation, reroute, arrival.
@@ -16,7 +16,7 @@ Status as of 29 Nov 2026. See `REQUIREMENTS_TRACKER.csv` for per-requirement sta
 
 | # | Milestone | Requirements | Depends on |
 |---|---|---|---|
-| 1 | Validate Wispr Flow live with a real key; add WebSocket streaming | FR-007, FR-086, AC-018 | Wispr API access |
+| 1 | Sarvam streaming and vocabulary hints; Wispr Flow live validation and streaming if partner access is granted | FR-007, FR-086, FR-092 | Wispr partner access |
 | 2 | Import licensed OSM roads for one Chandigarh/Mohali ward | FR-052, NFR-012 | Overpass/extract, licence attribution |
 | 3 | Real authentication and roles (Supabase Auth) | NFR-006, AC-006 | |
 | 4 | Alembic migrations, spatial indexes | NFR-009, NFR-011 | |
@@ -28,5 +28,4 @@ Status as of 29 Nov 2026. See `REQUIREMENTS_TRACKER.csv` for per-requirement sta
 
 ## Blocked
 
-* Wispr Flow runtime validation: needs an authorised API key.
-* Sarvam fallback validation: needs a key.
+* Wispr Flow runtime validation: Wispr's API is not offered to new partners (checked 29 Nov 2026).

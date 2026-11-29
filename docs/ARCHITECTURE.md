@@ -10,7 +10,7 @@ browser (mobile-first web)            docker compose
                                        | api  FastAPI + SQLAlchemy + NetworkX :8000|
                                        | db   PostgreSQL 16 + PostGIS 3.4          |
                                        +------------------------------------------+
-         optional, server side only: Wispr Flow REST, Sarvam STT, Anthropic Messages API
+         optional, server side only: Sarvam STT (primary), Wispr Flow REST (partners only), Anthropic Messages API
 ```
 
 The browser only ever talks to port 3000. Provider keys live in the API container's environment.
@@ -19,7 +19,7 @@ The browser only ever talks to port 3000. Provider keys live in the API containe
 
 ```
 mic -> 16 kHz WAV (browser, noise suppression)  or browser speech  or typed text
-   -> POST /speech/transcribe (Wispr Flow, disclosed Sarvam fallback)   [raw transcript kept unchanged]
+   -> POST /speech/transcribe (Sarvam; Wispr Flow only with a partner key)   [raw transcript kept unchanged]
    -> POST /ai/extract-route   rule-based extractor | LLM (json_schema output) -> validate()
         validate(): coordinates/geometry forced null, landmarks re-resolved against the alias index,
         ambiguity -> clarification questions, access claims stay "reported"
@@ -92,8 +92,8 @@ See `services/api/app/models.py`. It follows PRD section 13: users, voice_contri
 
 | Dependency | Use | If missing, costly or down |
 |---|---|---|
-| Wispr Flow REST API | preferred STT | Sarvam (disclosed), then browser speech, then typing; recording is never lost |
-| Sarvam STT | fallback STT | browser speech or typing |
+| Sarvam STT | primary STT, validated live 29 Nov 2026 | browser speech, then typing; recording is never lost |
+| Wispr Flow REST API | optional STT; API currently partners only, adapter unvalidated | Sarvam, browser speech or typing |
 | Browser Web Speech API | no-key STT in Chrome | typing |
 | Anthropic Messages API | schema-constrained extraction | rule-based extractor |
 | Browser speechSynthesis | TTS | on-screen text |

@@ -1,6 +1,6 @@
 # One command: docker compose up --build   ->  open http://localhost:3000
-# Runs with NO .env file and NO keys. Optional keys (see .env.example) enable Wispr Flow,
-# Sarvam and LLM extraction; without them the app says "key not set" and uses fallbacks.
+# Runs with NO .env file and NO keys. Optional keys (see .env.example) enable Sarvam speech-to-text,
+# Wispr Flow (partners only) and LLM extraction; without them the app says "key not set" and uses fallbacks.
 services:
   db:
     image: postgis/postgis:16-3.4
