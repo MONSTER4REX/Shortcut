@@ -1,0 +1,14 @@
+# Optional live deployment of the API on Render (free plan), for a hosted web front end such as Vercel.
+# The hosted API uses its built-in SQLite database with the synthetic demo data (reset on each restart).
+services:
+  - type: web
+    name: shortcut-api
+    runtime: docker
+    rootDir: services/api
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    plan: free
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: SARVAM_API_KEY
+        sync: false
