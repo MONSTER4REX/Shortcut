@@ -1,0 +1,17 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root { --font-sans: "Noto Sans", "Noto Sans Devanagari", "Noto Sans Gurmukhi", system-ui, sans-serif; }
+html, body { background: #faf7f2; color: #1c1917; }
+@layer components {
+.card { @apply rounded-2xl bg-white shadow-sm ring-1 ring-stone-200; }
+.btn { @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-3 text-base font-semibold transition active:scale-[0.98] disabled:opacity-50; }
+.btn-primary { @apply btn bg-saffron-600 text-white hover:bg-saffron-700; }
+.btn-teal { @apply btn bg-teal-700 text-white hover:bg-teal-800; }
+.btn-ghost { @apply btn bg-stone-100 text-stone-800 hover:bg-stone-200; }
+.chip { @apply inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold; }
+.label { @apply text-xs font-semibold uppercase tracking-wide text-stone-500; }
+.input { @apply w-full rounded-xl border border-stone-300 bg-white px-3 py-3 text-base focus:border-saffron-500 focus:outline-none focus:ring-2 focus:ring-saffron-200; }
+}
+.maplibregl-ctrl-attrib { font-size: 10px; }

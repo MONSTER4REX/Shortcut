@@ -1,0 +1,56 @@
+# One command: docker compose up --build   ->  open http://localhost:3000
+# Runs with NO .env file and NO keys. Optional keys (see .env.example) enable Sarvam speech-to-text,
+# Wispr Flow (partners only) and LLM extraction; without them the app says "key not set" and uses fallbacks.
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    environment:
+      POSTGRES_USER: shortcut
+      POSTGRES_PASSWORD: shortcut
+      POSTGRES_DB: shortcut
+      PGPASSWORD: shortcut  # used only by the healthcheck below
+    healthcheck:
+      # TCP check on 127.0.0.1: during first-time init Postgres runs a temporary server on the
+      # Unix socket only, so a socket-based pg_isready would report healthy too early.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -p 5432 -U shortcut -d shortcut && psql -h 127.0.0.1 -U shortcut -d shortcut -tAc 'SELECT 1' >/dev/null"]
+      interval: 3s
+      timeout: 5s
+      retries: 60
+      start_period: 20s
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  api:
+    build: ./services/api
+    environment:
+      DATABASE_URL: postgresql+psycopg://shortcut:shortcut@db:5432/shortcut
+      WISPR_API_KEY: ${WISPR_API_KEY:-}
+      SARVAM_API_KEY: ${SARVAM_API_KEY:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      LLM_MODEL: ${LLM_MODEL:-}
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: on-failure
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://localhost:8000/api/v1/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 40
+      start_period: 15s
+
+  web:
+    build:
+      context: ./apps/web
+      args:
+        API_INTERNAL_URL: http://api:8000
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "3000:3000"
+
+volumes:
+  pgdata:
