@@ -4,7 +4,7 @@
 
 Built by [MONSTER4REX](https://github.com/MONSTER4REX) ,Aditya Sarraf [Sarrafaditya] and Purnoor Kaur [cipherkaur] for *India Runs on Voice* (Scaler x Wispr Flow), Everyday Access track.
 
-> **All demo geography is SYNTHETIC.** The pilot network, landmarks and transport services are invented and drawn near Mani Majra, Chandigarh only for context. The lines do not match real streets. This is not travel guidance.
+> **All demo geography is SYNTHETIC.**  The pilot network, landmarks and transport services are invented and drawn near Mani Majra, Chandigarh only for context. The lines do not match real streets. This is not travel guidance.
 
 ## The problem
 
