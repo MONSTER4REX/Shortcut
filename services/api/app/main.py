@@ -15,15 +15,16 @@ from .geo import haversine, project_on_polyline
 from .landmarks import LandmarkIndex
 from .models import (AuditLog, CommunityRoute, Confirmation, GpsEvidence, Landmark, NavigationSession, Node, RouteCheckpoint,
                      RoutePlan, RouteReport, Segment, TransportService, User, VoiceContribution, new_id)
-from .seed import FIXTURES, ORIGIN, seed, simulated_trace
+from .seed import FIXTURES, ORIGIN, is_current, seed, simulated_trace
 
 app = FastAPI(title="Shortcut API", version="0.1.0",
               description="Community voice map for the routes that maps miss. Prototype; demo data is synthetic.")
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
 API = "/api/v1"
-SYNTHETIC_NOTICE = ("SYNTHETIC DEMO DATA: the pilot network, landmarks and services are invented for testing and "
-                    "drawn near Mani Majra, Chandigarh only for context. Lines do not match real streets. "
-                    "Not travel guidance.")
+SYNTHETIC_NOTICE = ("SIMULATED DEMO ON REAL STREETS: base roads are real OpenStreetMap streets near Mani Majra, "
+                    "Chandigarh (\u00a9 OpenStreetMap contributors). A few real lanes are held back from the base map "
+                    "so the demo can contribute them. Landmark names, reported access, fares and GPS walks are "
+                    "simulated. Not travel guidance.")
 
 
 def wait_for_database(attempts: int = 60, delay_s: float = 2.0) -> None:
@@ -49,7 +50,13 @@ def startup():
             Base.metadata.create_all(engine)
             if config.SEED_DEMO_DATA:
                 with SessionLocal() as db:
-                    seed(db)
+                    stale = not seed(db) and not is_current(db)
+                if stale:  # an older demo fixture is still in the database volume: reload it
+                    print("Demo data is from an older fixture; reloading it.", flush=True)
+                    Base.metadata.drop_all(engine)
+                    Base.metadata.create_all(engine)
+                    with SessionLocal() as db:
+                        seed(db)
             return
         except Exception as exc:  # e.g. database restarted mid-setup
             if attempt == 5:
@@ -130,7 +137,7 @@ def health(db: Session = Depends(get_db)):
 @app.get(f"{API}/meta")
 def meta(db: Session = Depends(get_db)):
     return {
-        "synthetic_notice": SYNTHETIC_NOTICE, "map_center": {"lat": ORIGIN[0] + 0.0005, "lng": ORIGIN[1] + 0.004},
+        "synthetic_notice": SYNTHETIC_NOTICE, "map_center": {"lat": ORIGIN[0], "lng": ORIGIN[1]},
         "providers": speech.status(), "languages": narration.LANGS, "modes": routing.MODES,
         "users": [{"id": u.id, "name": u.display_name, "role": u.role, "preferred_language": u.preferred_language,
                    "preferred_travel_mode": u.preferred_travel_mode} for u in db.scalars(select(User))],
@@ -354,7 +361,7 @@ def gps_evidence(route_id: str, body: EvidenceIn, user: User = Depends(current_u
 
 def pick_fixture(ex: dict) -> str:
     """Choose the simulated walk that matches what was described. A galli, a left/right turn or Chhota Chowk
-    means the galli walk; a straight description via Sharma Medical Store means the diagonal road."""
+    means the galli walk; a straight description or a "tirchi" road means the slanted-lane walk."""
     cps = ex.get("checkpoints", [])
     galli = any(c.get("road_type") == "gali" or c.get("action") in ("turn_left", "turn_right")
                 or c.get("landmark_id") == "lm_chhota_chowk" for c in cps)
@@ -778,7 +785,7 @@ def admin_audit(admin: User = Depends(require_admin), db: Session = Depends(get_
 
 @app.post(f"{API}/admin/reset-demo")
 def reset_demo(admin: User = Depends(require_admin), db: Session = Depends(get_db)):
-    """Drop everything and reload the synthetic fixture (demo convenience)."""
+    """Drop everything and reload the demo fixture (demo convenience)."""
     db.rollback()  # release this request's own table locks, or DROP waits on itself in PostgreSQL
     db.close()
     Base.metadata.drop_all(engine)

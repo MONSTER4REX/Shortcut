@@ -91,7 +91,7 @@ export default function Page() {
           </div>
         </header>
         <div className="bg-amber-100 px-4 py-1.5 text-[11px] font-semibold leading-snug text-amber-900" role="note">
-          SYNTHETIC DEMO DATA. Invented network near Mani Majra, Chandigarh; lines do not match real streets. Not travel guidance.
+          SIMULATED DEMO ON REAL STREETS. Base roads are real OpenStreetMap streets near Mani Majra, Chandigarh; a few real lanes are held back for the demo. Landmark names, access and GPS walks are simulated. Not travel guidance.
         </div>
         {error && <div className="m-4 rounded-xl bg-red-100 p-3 text-sm text-red-900">{error}</div>}
 
@@ -158,12 +158,12 @@ function Home({ meta, goto }: { meta: any; goto: (t: string) => void }) {
       </div>
       <Section title="Try the demo story">
         <ol className="list-decimal space-y-1 pl-5 text-sm text-stone-700">
-          <li>As <b>Rahul</b>, Find: Shiv Mandir → Main Market. Only the long base road exists.</li>
+          <li>As <b>Rahul</b>, Find: Shiv Mandir → Main Market. Base roads only go round the block (about 410 m).</li>
           <li>As <b>Priya</b>, Contribute the galli by voice (or Demo: galli), answer “which temple?”, confirm, attach the simulated trace.</li>
           <li>As <b>Arjun</b> and <b>Simran</b>, Verify it. It joins the routing graph.</li>
-          <li>As <b>Rahul</b>, search again: walking and bike now use the galli, car does not. Listen in another language and play the simulated navigation.</li>
+          <li>As <b>Rahul</b>, search again: walking and bike now use the galli (about 250 m), car does not. Listen in another language and play the simulated navigation.</li>
           <li>Report a closure twice: the next search drops the galli.</li>
-          <li>Second story: as <b>Priya</b>, Contribute with <b>Demo: diagonal</b> (the new “tirchi sadak” from Sharma Medical to Main Market), verify it with every vehicle allowed, and even a car now takes the shorter road.</li>
+          <li>Second story: as <b>Priya</b>, Contribute with <b>Demo: tirchi sadak</b> (a slanted lane from Gupta Dairy to Hanuman Mandir), verify it with every vehicle allowed, then Find Sabzi Mandi → Hanuman Mandir: every mode, car included, drops from about 740 m to about 330 m.</li>
         </ol>
       </Section>
       <Section title="Services in use">

@@ -103,10 +103,10 @@ def test_deviation_needs_consecutive_fixes_then_reroute(client):
 
 def test_informal_transport_contribution_and_multihop(client):
     c = client
-    text = "Sabzi mandi se Railway Station tak e-rickshaw milta hai, Bus stand hote hue, 20 rupaye lagte hain, subah 7 se raat 9 baje tak, 10 minute wait"
+    text = "Sabzi mandi se Madhya Marg Stop tak e-rickshaw milta hai, Bus stand hote hue, 20 rupaye lagte hain, subah 7 se raat 9 baje tak, 10 minute wait"
     p = c.post("/api/v1/transport/parse", json={"text": text}).json()
     assert p["transportation_type"] == "e_rickshaw"
-    assert [s["name"] for s in p["stops"]] == ["Sabzi Mandi", "Purana Bus Stand", "Railway Station"]
+    assert [s["name"] for s in p["stops"]] == ["Sabzi Mandi", "Purana Bus Stand", "Madhya Marg Stop"]
     assert p["reported_fares"] == [20] and p["reported_wait_minutes"] == 10
     svc = c.post("/api/v1/transport/contribute", headers=as_user("u_priya"), json={"text": text}).json()["service"]
     assert svc["status"] == "pending_community_verification"

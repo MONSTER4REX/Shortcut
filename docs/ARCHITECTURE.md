@@ -52,7 +52,7 @@ Traveller searches never rerun contribution verification.
 
 ## Graph and evidence boundaries
 
-* `road_segments.source_type` = base | community. Base rows are the synthetic fixture (labelled `is_synthetic`).
+* `road_segments.source_type` = base | community. Base rows come from a static OpenStreetMap extract (`app/data/osm_manimajra.json`); demo rows stay labelled `is_synthetic`.
 * `status`: candidate | active | disputed | suspended | rejected. Only `active` is ever added to the search graph.
 * `reported_modes` (what someone said), `verified_modes` (two independent confirmations), `disputed_modes` (contradicted) are separate columns. Routing reads only verified minus disputed.
 * `public_access` must be `public`. The private gated road in the fixture is shorter and is never used.

@@ -114,10 +114,12 @@ export default function MapView({ center, network, overlays }: { center: { lat: 
   const fitted = useRef(false);
   function apply(m: MLMap) {
     const { network, overlays: o } = latest.current;
-    if (!fitted.current && network?.segments?.features?.length) {
-      const pts = network.segments.features.flatMap((f: any) => f.geometry.coordinates);
+    // frame the demo landmarks near the centre; far transport stops stay reachable by panning
+    const near = (c: number[]) => Math.abs(c[0] - center.lng) < 0.008 && Math.abs(c[1] - center.lat) < 0.006;
+    const pts = (network?.landmarks?.features || []).map((f: any) => f.geometry.coordinates).filter(near);
+    if (!fitted.current && pts.length) {
       const xs = pts.map((c: number[]) => c[0]), ys = pts.map((c: number[]) => c[1]);
-      m.fitBounds([[Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)]], { padding: 24, duration: 0 });
+      m.fitBounds([[Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)]], { padding: 40, maxZoom: 17, duration: 0 });
       fitted.current = true;
     }
     const set = (id: string, data: any) => (m.getSource(id) as GeoJSONSource | undefined)?.setData(data);
@@ -138,5 +140,5 @@ export default function MapView({ center, network, overlays }: { center: { lat: 
     if (map.current && ready.current) apply(map.current);
   });
 
-  return <div ref={el} className="h-full w-full" aria-label="Map of the synthetic pilot area" role="region" />;
+  return <div ref={el} className="h-full w-full" aria-label="Map of the demo area on real OpenStreetMap streets" role="region" />;
 }

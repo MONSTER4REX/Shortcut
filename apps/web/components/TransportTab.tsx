@@ -4,7 +4,7 @@ import { api } from "@/lib/api";
 import VoiceInput, { Provider } from "./VoiceInput";
 import { LandmarkSelect, Section, StatusChip, useApp } from "./shared";
 
-const DEMO = "Sabzi mandi se Railway Station tak e-rickshaw milta hai, Bus stand hote hue, 20 rupaye lagte hain, subah 7 se raat 9 baje tak, 10 minute wait";
+const DEMO = "Sabzi mandi se Madhya Marg Stop tak e-rickshaw milta hai, Bus stand hote hue, 20 rupaye lagte hain, subah 7 se raat 9 baje tak, 10 minute wait";
 const TYPE: Record<string, string> = { shared_auto: "🛺 Shared auto", e_rickshaw: "🛺 E-rickshaw", tempo: "🚐 Tempo", local_bus: "🚌 Local bus" };
 
 export default function TransportTab() {

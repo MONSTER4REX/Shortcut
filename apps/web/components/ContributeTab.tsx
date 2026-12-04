@@ -5,8 +5,8 @@ import { speak } from "@/lib/speech";
 import VoiceInput, { Provider } from "./VoiceInput";
 import { ACTION_LABEL, MetroLine, MODE_LABEL, Section, StatusChip, useApp } from "./shared";
 
-const DEMO_DIAGONAL = "Shiv Mandir se seedha Sharma Medical tak jao, wahan se tirchi wali nayi sadak pakdo, seedha Main Market pahunch jaoge. Sab gaadiyan ja sakti hain.";
-const FIXTURE_LABEL: Record<string, string> = { good: "galli walk", poor: "galli walk (poor quality)", galli: "galli walk", diagonal: "diagonal road walk", diagonal_poor: "diagonal road walk (poor quality)" };
+const DEMO_DIAGONAL = "Sabzi Mandi se seedha Gupta Dairy tak jao, wahan se tirchi wali nayi sadak pakdo, seedha Hanuman Mandir pahunch jaoge. Sab gaadiyan ja sakti hain.";
+const FIXTURE_LABEL: Record<string, string> = { good: "galli walk", poor: "galli walk (poor quality)", galli: "galli walk", diagonal: "tirchi sadak walk", diagonal_poor: "tirchi sadak walk (poor quality)" };
 const DEMO = "Mandir se seedha jao, Sharma medical store ke bagal wali gali se left lo, phir pehle chowk se right lekar market pahunch jaoge. Bike nikal sakti hai, lekin car nahi.";
 const ACCESS_TEXT: Record<string, string> = { reported_allowed: "reported allowed", reported_not_allowed: "reported not allowed", unknown: "unknown" };
 
@@ -101,8 +101,8 @@ export default function ContributeTab() {
           placeholder="Describe the whole route from start to end, in any language." />
         <div className="mt-3 flex gap-2">
           <button className="btn-primary flex-1" disabled={!speech.text.trim()} onClick={extract}>Understand my route</button>
-          <button className="btn-ghost" onClick={() => setSpeech({ text: DEMO, provider: "typed_text" })} title="Fills the synthetic galli demo sentence">Demo: galli</button>
-          <button className="btn-ghost" onClick={() => setSpeech({ text: DEMO_DIAGONAL, provider: "typed_text" })} title="Fills the synthetic diagonal road demo sentence">Demo: diagonal</button>
+          <button className="btn-ghost" onClick={() => setSpeech({ text: DEMO, provider: "typed_text" })} title="Fills the simulated galli demo sentence">Demo: galli</button>
+          <button className="btn-ghost" onClick={() => setSpeech({ text: DEMO_DIAGONAL, provider: "typed_text" })} title="Fills the simulated tirchi sadak demo sentence">Demo: tirchi sadak</button>
         </div>
       </Section>
 

@@ -10,7 +10,7 @@ Rules (FR-044, FR-047, FR-049):
 """
 import math
 
-from .geo import LocalFrame, haversine, point_at_distance, polyline_length, project_on_polyline
+from .geo import LocalFrame, bearing, haversine, point_at_distance, polyline_length, project_on_polyline
 from .narration import instruction, message
 
 ACCURACY_LIMIT_M = 25.0
@@ -125,9 +125,13 @@ def simulated_trace(route: dict, scenario: str = "normal") -> list[dict]:
         k = len(pts) // 2
         base = pts[k]
         fr = LocalFrame(base["lat"], base["lng"])
+        # leave the route at a right angle (to the left of travel), so the detour cannot run along the route
+        ahead = point_at_distance(coords, min(total, k * step + 12))
+        behind = point_at_distance(coords, max(0.0, k * step - 12))
+        heading = math.radians(bearing(behind, ahead) - 90)
         detour = []
         for i, off in enumerate([20, 45, 70, 90]):
-            lng, lat = fr.to_lnglat(off, -off * 0.5)
+            lng, lat = fr.to_lnglat(off * math.sin(heading), off * math.cos(heading))
             detour.append({"lat": lat, "lng": lng, "accuracy_m": 7.0, "label": "simulated_deviation"})
         pts = pts[:k] + detour
     return pts
