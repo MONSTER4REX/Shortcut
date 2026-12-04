@@ -1,5 +1,5 @@
 """PRD section 16 mandatory graph-mutation test and section 22 demo scenario, end to end through the API.
-All geography is the labelled synthetic fixture."""
+Streets are real OpenStreetMap geometry; landmarks, access claims and GPS walks are simulated."""
 from conftest import as_user
 
 SPOKEN = ("Mandir se seedha jao, Sharma medical store ke bagal wali gali se left lo, phir pehle chowk se right "
@@ -104,8 +104,9 @@ def test_full_graph_mutation_scenario(client):
     assert not car["hybrid"]["uses_community_connection"]  # excluded by routing, not by UI
     assert car["hybrid"]["distance_m"] == car["base_only"]["distance_m"]
     assert any("mode_not_verified:car" == e["reason"] for e in car["hybrid"]["excluded"])
-    # the private gated road is shorter but never used
-    assert all(s["segment_id"] not in ("s_gate_1", "s_gate_2") for s in walk["hybrid"]["segments"])
+    # private roads (OSM access=private) are in the graph but never routed
+    assert any(e["reason"] == "access:private" for e in walk["hybrid"]["excluded"])
+    assert all(not s["name"].startswith("private") for s in walk["hybrid"]["segments"])
 
     # checkpoint names carry through to the path
     names = [cp["landmark"] for cp in walk["hybrid"]["checkpoints"]]

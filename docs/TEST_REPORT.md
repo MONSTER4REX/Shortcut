@@ -1,6 +1,6 @@
 # Test report
 
-Date: 29 Nov 2026. All data used in these tests is SYNTHETIC (invented pilot graph, landmarks, GPS traces and transport services).
+Date: 29 Nov 2026. Updated 4 Dec 2026: the base network is now real OpenStreetMap street geometry near Mani Majra (static extract, some lanes held back for the demo). Landmark names, GPS walks, access claims and transport services remain simulated.
 
 ## 1. Automated API tests
 
@@ -13,11 +13,11 @@ pytest                                   # SQLite
 TEST_DATABASE_URL=postgresql+psycopg://shortcut:shortcut@localhost:5432/shortcut pytest   # PostGIS from docker compose
 ```
 
-Result: 18 passed on SQLite, 18 passed on PostgreSQL 16 + PostGIS 3.4.
+Result: 27 passed on SQLite, 27 passed on PostgreSQL 16 + PostGIS 3.4 (4 Dec 2026).
 
 | Area | What is checked |
 |---|---|
-| Graph mutation (full story) | Base-only Shiv Mandir to Main Market is 820 m. Contribution is saved but not routable, then candidate after GPS evidence, then published after two independent confirmations. Walk, cycle and bike then take the galli (522 m, 36% shorter). Car never does. |
+| Graph mutation (full story) | Base-only Shiv Mandir to Main Market is 407 m. Contribution is saved but not routable, then candidate after GPS evidence, then published after two independent confirmations. Walk, cycle and bike then take the galli (251 m, 38% shorter). Car never does. |
 | Verification rules | Self-confirmation and duplicate confirmation rejected. Contradicting mode claims put the mode in dispute. Geometry conflict blocks publication. Description that does not match the trace (spoken left, trace turns right) is flagged. |
 | Closures and moderation | Two independent closure reports suspend the edge and the next search drops it. Admin suspend and restore are audited. |
 | Privacy | Raw GPS trace is visible only to the contributor and admin. |
@@ -26,6 +26,7 @@ Result: 18 passed on SQLite, 18 passed on PostgreSQL 16 + PostGIS 3.4.
 | Search intent | "Mujhe market jana hai, koi chota rasta batao" gives destination, mode and preference. |
 | Narration | Checkpoint order, landmark names and left/right preserved in all four languages. |
 | Navigation | Checkpoint progression to arrival, poor-accuracy fixes held as uncertain, single off-route fix treated as drift, sustained deviation triggers reroute. |
+| Demo geometry | Every base segment and every simulated walk lies on the committed OpenStreetMap geometry; contributed lanes are real lanes held back from the base map; landmarks sit on real junctions. |
 | Transport | Parsing of a spoken shared-auto description, fare range reconciliation, walk + ride journey plan. |
 | No keys | App works with no SARVAM, WISPR or ANTHROPIC keys. Sarvam says "key not set", Wispr says "API not publicly available (partners only)", and auto transcription never tries Wispr without a key. |
 
@@ -33,13 +34,13 @@ Result: 18 passed on SQLite, 18 passed on PostgreSQL 16 + PostGIS 3.4.
 
 Run with Playwright (Chromium, phone-size viewport) against `docker compose up` on http://localhost:3000. The full demo story in the README was followed:
 
-* Find: base route 820 m drawn on the map.
+* Find: base route 407 m drawn on the map.
 * Contribute: demo text, temple clarification, correction, confirm and save. Poor SIMULATED trace rejected, good SIMULATED trace creates an amber candidate.
 * Verify as Arjun then Simran: published.
-* Find again: hybrid 522 m for walk and bike, car excluded with a reason shown.
+* Find again: hybrid 251 m for walk and bike, car excluded with a reason shown.
 * Narration in Punjabi and Hindi, navigation simulation (normal, noisy GPS, wrong turn) reaching arrival.
 * Closure reported by two users: galli removed from the next search. Admin restore and demo reset work.
-* Transport: walk + shared auto to Railway Station, fare Rs 15 to 20, about 23 min against about 33 min walking.
+* Transport: walk + shared auto to Madhya Marg Stop, fare Rs 15 to 20, about 19 min against about 20 min walking.
 
 ## 3. Docker
 

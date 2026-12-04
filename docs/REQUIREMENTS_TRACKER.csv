@@ -50,7 +50,7 @@ FR-048,P1,Independent rerouting: calculate permitted verified alternative or rej
 FR-049,P0,GPS uncertainty: pause automatic progression/unsupported instructions; explain and clarify landmark if needed.,tested,services/api/app/navigation.py,tests/test_voice_and_nav.py::test_poor_gps_does_not_advance,Accuracy worse than 25 m pauses progression
 FR-050,P0,"Completion: detect supported destination arrival, allow user confirmation and optional feedback.",implemented,services/api/app/navigation.py; main.py::nav_complete,tests/test_voice_and_nav.py,Arrival detection + user confirmation + optional feedback field
 FR-051,P1,"Voice navigation controls: repeat, next checkpoint, remaining distance, stop navigation.",partially implemented,apps/web/components/NavPanel.tsx,,Repeat and stop buttons; voice commands not implemented
-FR-052,P0,Base network: import licensed OpenStreetMap roads and junctions for pilot into graph.,deferred,services/api/app/seed.py,,"Base graph is a labelled SYNTHETIC fixture, not imported OSM data. OSM import is the next step"
+FR-052,P0,Base network: import licensed OpenStreetMap roads and junctions for pilot into graph.,partial,services/api/app/seed.py; services/api/app/data/osm_manimajra.json,tests/test_demo_geometry.py,"Static OSM extract (106 ways, ODbL) split into junctions and segments at seed time. Some real lanes held back to stage the demo. Live OSM import not built"
 FR-053,P0,Independent community network: retain verified new geographical nodes and edges independent of external map updates.,tested,services/api/app/models.py; verification.py,tests/test_graph_mutation.py,Community edges stored independently of base data
 FR-054,P0,Graph integration: connect base and community edges at verified junctions.,tested,services/api/app/verification.py,tests/test_graph_mutation.py,Joined at existing junction nodes
 FR-055,P0,"Custom route computation: A* or Dijkstra in NetworkX; actual shortest/weighted path calculation, never hardcoded results.",tested,services/api/app/routing.py,tests/test_graph_mutation.py,NetworkX A* over MultiDiGraph
@@ -118,7 +118,7 @@ NFR-008,,Geographical safety: verified public access and legal restrictions take
 NFR-009,,Scalability: expand coverage without redesign.,partially implemented,,,"Graph rebuilt per query: fine for pilot, needs caching/pgRouting to scale"
 NFR-010,,Maintainability: clear service modules and interfaces.,implemented,,,One module per engine
 NFR-011,,"Auditability: provenance, versions and verification decisions.",implemented,,,"audit_log table, route versions, confirmations kept"
-NFR-012,,"Licensing: OSM attribution and applicable ODbL obligations, tile/geocoder/speech provider terms and privacy requirements; do not copy proprietary mapping data without permission.",implemented,,,OSM attribution on map; synthetic data clearly labelled
+NFR-012,,"Licensing: OSM attribution and applicable ODbL obligations, tile/geocoder/speech provider terms and privacy requirements; do not copy proprietary mapping data without permission.",implemented,,,OSM attribution on map and in the data file; simulated landmarks and walks clearly labelled
 AC-001,,Natural contribution: one spoken route -> structured fields without manual forms.,tested,,tests/test_graph_mutation.py,
 AC-002,,Mixed language: code-mixed input retains landmark identities.,tested,,tests/test_voice_and_nav.py,
 AC-003,,Correction: update affected turn and dependent checkpoint.,tested,,tests/test_voice_and_nav.py,
