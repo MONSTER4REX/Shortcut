@@ -15,7 +15,7 @@ from .geo import haversine, project_on_polyline
 from .landmarks import LandmarkIndex
 from .models import (AuditLog, CommunityRoute, Confirmation, GpsEvidence, Landmark, NavigationSession, Node, RouteCheckpoint,
                      RoutePlan, RouteReport, Segment, TransportService, User, VoiceContribution, new_id)
-from .seed import ORIGIN, seed, simulated_galli_trace
+from .seed import FIXTURES, ORIGIN, seed, simulated_trace
 
 app = FastAPI(title="Shortcut API", version="0.1.0",
               description="Community voice map for the routes that maps miss. Prototype; demo data is synthetic.")
@@ -226,7 +226,9 @@ def _title(ex: dict) -> str:
     d = (ex.get("destination") or {}).get("name") or "?"
     gali = next((c["landmark"] for c in ex["checkpoints"] if c.get("road_type") == "gali" and c.get("landmark")
                  and c["action"] != "start"), None)
-    return f"{o} to {d}" + (f" via {gali} galli" if gali else "")
+    if gali:
+        return f"{o} to {d} via {gali} galli"
+    return f"{o} to {d}" + (f" via {ex['road_label']}" if ex.get("road_label") else "")
 
 
 def _clean_extraction(ex: dict) -> dict:
@@ -235,6 +237,8 @@ def _clean_extraction(ex: dict) -> dict:
     ex["geometry"] = None
     ex["verified_accessibility"] = None
     ex["checkpoints"] = [dict(c, coordinates=None) for c in ex.get("checkpoints", [])]
+    if ex.get("road_label") not in (None, extraction.DIAGONAL_LABEL):
+        ex["road_label"] = None
     for c in ex["checkpoints"]:
         if c.get("action") not in extraction.ACTIONS:
             raise HTTPException(422, f"Invalid action {c.get('action')}")
@@ -317,7 +321,7 @@ def confirm_contribution(route_id: str, user: User = Depends(current_user), db: 
 
 class EvidenceIn(BaseModel):
     source: str = "simulated_fixture"  # simulated_fixture | device_gps
-    fixture: str = "good"
+    fixture: str = "good"  # good | poor (galli walk) | diagonal | diagonal_poor | auto | auto_poor
     trace: list[dict] | None = None
     consent: bool = False
 
@@ -325,18 +329,38 @@ class EvidenceIn(BaseModel):
 @app.post(f"{API}/contributions/{{route_id}}/gps-evidence")
 def gps_evidence(route_id: str, body: EvidenceIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
     r = get_route(db, route_id)
+    ex = db.get(VoiceContribution, r.contribution_id).extraction
+    fixture = None
     if body.source == "simulated_fixture":
-        trace = simulated_galli_trace(body.fixture)
+        fixture = body.fixture
+        if fixture in ("auto", "auto_poor"):  # the walk that matches the description
+            fixture = pick_fixture(ex)
+            if body.fixture == "auto_poor":
+                fixture = "poor" if fixture == "good" else "diagonal_poor"
+        if fixture not in FIXTURES:
+            raise HTTPException(422, f"Unknown simulated fixture '{body.fixture}'. Choose one of: auto, auto_poor, {', '.join(FIXTURES)}.")
+        trace = simulated_trace(fixture)
     elif body.source == "device_gps" and body.trace:
         trace = [p for p in body.trace if {"lat", "lng"} <= set(p)]
     else:
         raise HTTPException(422, "Provide a device GPS trace or choose the labelled simulated fixture.")
-    ex = db.get(VoiceContribution, r.contribution_id).extraction
     try:
         result = verification.submit_gps_evidence(db, r, ex, trace, body.source, body.consent, user.id)
     except verification.VerificationError as e:
         raise HTTPException(e.status, str(e))
+    result["fixture"] = fixture
     return {"result": result, "route": route_view(db, r, user)}
+
+
+def pick_fixture(ex: dict) -> str:
+    """Choose the simulated walk that matches what was described. A galli, a left/right turn or Chhota Chowk
+    means the galli walk; a straight description via Sharma Medical Store means the diagonal road."""
+    cps = ex.get("checkpoints", [])
+    galli = any(c.get("road_type") == "gali" or c.get("action") in ("turn_left", "turn_right")
+                or c.get("landmark_id") == "lm_chhota_chowk" for c in cps)
+    if ex.get("road_label") == extraction.DIAGONAL_LABEL or not galli:
+        return "diagonal"
+    return "good"
 
 
 @app.get(f"{API}/users/me/contributions")

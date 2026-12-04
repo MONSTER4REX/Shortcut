@@ -90,7 +90,7 @@ export default function FindTab() {
             </div>
             {cmp && (cmp.hybrid_uses_community ? (
               <p className="mt-3 rounded-lg bg-teal-50 px-3 py-2 text-sm text-teal-900">
-                Uses {Math.round(h.community_distance_m)} m of community-verified galli. Saves <b>{Math.round(cmp.distance_saved_m)} m ({cmp.distance_saved_pct}%)</b>, about {cmp.minutes_saved_estimate} min*.
+                Uses {Math.round(h.community_distance_m)} m of community-verified road. Saves <b>{Math.round(cmp.distance_saved_m)} m ({cmp.distance_saved_pct}%)</b>, about {cmp.minutes_saved_estimate} min*.
               </p>
             ) : (
               <p className="mt-3 rounded-lg bg-stone-100 px-3 py-2 text-sm text-stone-700">

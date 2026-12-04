@@ -69,12 +69,13 @@ Keys stay on the server and never reach the browser.
 The header has a **demo user** switcher. These are prototype personas, not real logins.
 
 1. **Rahul (traveller)** > Find > *Example* > *Understand & search*. Shiv Mandir to Main Market is 820 m on base roads.
-2. **Priya (contributor)** > Contribute > mic (or *Demo text*) > *Understand my route*. Answer "Which temple?", try the correction "Left nahi, right lena hai", then confirm and save. It is saved but not yet routable.
+2. **Priya (contributor)** > Contribute > mic (or *Demo: galli*) > *Understand my route*. Answer "Which temple?", try the correction "Left nahi, right lena hai", then confirm and save. It is saved but not yet routable.
 3. Tick consent and try the *SIMULATED poor-quality trace* (rejected). Then *Attach labelled SIMULATED walk trace*. A candidate galli appears in amber. Still not routable.
 4. **Arjun**, then **Simran** > Verify > confirm the geometry, public access and vehicles (walk, cycle, bike yes; car no). After the second independent confirmation it is published.
 5. **Rahul** > Find again. Walk and bike now take the galli (522 m, 36% shorter). Switch to **Car** and the galli is excluded. *Listen to directions* in Punjabi or Hindi, then *Start navigation* > *Play simulation*. Also try "noisy GPS" and "wrong turn".
 6. Verify > report a **closure** as two different users. The next search drops the galli. **Meera (admin)** > More can restore it or reset the demo data.
-7. Transport: walk plus shared auto from Shiv Mandir to Railway Station, with a reported fare range. Add an e-rickshaw by voice.
+7. Second story, a new diagonal road: **Priya** > Contribute > *Demo: diagonal* ("Shiv Mandir se seedha Sharma Medical tak jao, wahan se tirchi wali nayi sadak pakdo, seedha Main Market pahunch jaoge. Sab gaadiyan ja sakti hain.") > *Understand my route* (no questions) > save. Tick consent > *Attach labelled SIMULATED walk trace* (it picks the matching diagonal fixture). **Arjun** and **Simran** verify with all four vehicles allowed. **Rahul** > Find: every mode, car included, now takes the 330 m Tirchi Sadak (430 m in total instead of 820 m).
+8. Transport: walk plus shared auto from Shiv Mandir to Railway Station, with a reported fare range. Add an e-rickshaw by voice.
 
 ## How it is built
 

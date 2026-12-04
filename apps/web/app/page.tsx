@@ -159,10 +159,11 @@ function Home({ meta, goto }: { meta: any; goto: (t: string) => void }) {
       <Section title="Try the demo story">
         <ol className="list-decimal space-y-1 pl-5 text-sm text-stone-700">
           <li>As <b>Rahul</b>, Find: Shiv Mandir → Main Market. Only the long base road exists.</li>
-          <li>As <b>Priya</b>, Contribute the galli by voice (or Demo text), answer “which temple?”, confirm, attach the simulated trace.</li>
+          <li>As <b>Priya</b>, Contribute the galli by voice (or Demo: galli), answer “which temple?”, confirm, attach the simulated trace.</li>
           <li>As <b>Arjun</b> and <b>Simran</b>, Verify it. It joins the routing graph.</li>
           <li>As <b>Rahul</b>, search again: walking and bike now use the galli, car does not. Listen in another language and play the simulated navigation.</li>
           <li>Report a closure twice: the next search drops the galli.</li>
+          <li>Second story: as <b>Priya</b>, Contribute with <b>Demo: diagonal</b> (the new “tirchi sadak” from Sharma Medical to Main Market), verify it with every vehicle allowed, and even a car now takes the shorter road.</li>
         </ol>
       </Section>
       <Section title="Services in use">

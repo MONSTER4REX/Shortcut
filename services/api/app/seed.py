@@ -7,6 +7,8 @@ UI labels it. It exists to prove the graph-mutation scenario of PRD section 16:
 * a longer base-only route from Shiv Mandir to Main Market (south loop, 820 m),
 * a missing public galli (Sharma Medical Store -> Chhota Chowk) that is NOT in the base
   graph and must be contributed, evidenced and verified before it routes,
+* a second missing road, a diagonal "tirchi sadak" from Sharma Medical Store to Main Market, that
+  every vehicle can use once verified (simulated_diagonal_trace),
 * a car-eligible alternative (the base loops), a one-way segment and a private gated road
   that must never be used.
 """
@@ -132,20 +134,62 @@ def seed(db: Session) -> bool:
     return True
 
 
-def simulated_galli_trace(quality: str = "good") -> list[dict]:
-    """LABELLED SIMULATED FIXTURE: a pedestrian walk Shiv Mandir -> Sharma Medical -> galli -> Chhota Chowk
-    -> Main Market, as a phone would record it. Small deterministic jitter imitates GPS noise.
+JITTER = [1.5, -1.0, 0.5, -2.0, 1.0, 0.0, -0.5, 2.0, -1.5, 0.8]
+
+
+def _as_trace(pts: list[tuple[float, float]], quality: str) -> list[dict]:
+    """Turn local (x, y) metres into phone-like fixes. Small deterministic jitter imitates GPS noise.
     quality='poor' returns a sparse, low-accuracy trace that must be rejected."""
-    pts: list[tuple[float, float]] = []
-    pts += [(x, 0) for x in range(0, 101, 10)]           # Mandir Lane, heading east
-    pts += [(100, y) for y in range(10, 121, 10)]        # the missing galli, heading north
-    pts += [(x, 120) for x in range(110, 401, 15)]       # Market Road, heading east
-    jitter = [1.5, -1.0, 0.5, -2.0, 1.0, 0.0, -0.5, 2.0, -1.5, 0.8]
     out = []
     for i, (x, y) in enumerate(pts):
-        j = jitter[i % len(jitter)]
+        j = JITTER[i % len(JITTER)]
         lng, lat = FRAME.to_lnglat(x + j, y - j / 2)
         out.append({"lng": lng, "lat": lat, "accuracy_m": 6 + abs(j), "t": i * 8})
     if quality == "poor":
         out = [dict(p, accuracy_m=65.0) for p in out[::6]]
     return out
+
+
+def simulated_galli_trace(quality: str = "good") -> list[dict]:
+    """LABELLED SIMULATED FIXTURE: a pedestrian walk Shiv Mandir -> Sharma Medical -> galli -> Chhota Chowk
+    -> Main Market, as a phone would record it."""
+    pts: list[tuple[float, float]] = []
+    pts += [(x, 0) for x in range(0, 101, 10)]           # Mandir Lane, heading east
+    pts += [(100, y) for y in range(10, 121, 10)]        # the missing galli, heading north
+    pts += [(x, 120) for x in range(110, 401, 15)]       # Market Road, heading east
+    return _as_trace(pts, quality)
+
+
+# Control points of the missing diagonal road (a cubic curve) from Sharma Medical Store to Main Market.
+DIAGONAL_CURVE = [(100, 0), (170, 60), (315, 88), (400, 120)]
+
+
+def _cubic(p: list[tuple[float, float]], t: float) -> tuple[float, float]:
+    u = 1 - t
+    return tuple(u ** 3 * p[0][i] + 3 * u * u * t * p[1][i] + 3 * u * t * t * p[2][i] + t ** 3 * p[3][i]
+                 for i in range(2))
+
+
+def simulated_diagonal_trace(quality: str = "good") -> list[dict]:
+    """LABELLED SIMULATED FIXTURE: a walk Shiv Mandir -> Sharma Medical -> the missing diagonal road
+    ("tirchi sadak") curving north-east -> Main Market. About 325 m of new road, joining the network at
+    Sharma Medical Store and merging into Market Road just before Main Market."""
+    pts: list[tuple[float, float]] = [(x, 0) for x in range(0, 101, 10)]   # Mandir Lane, heading east
+    pts += [_cubic(DIAGONAL_CURVE, i / 32) for i in range(1, 33)]         # the diagonal, about 10 m apart
+    return _as_trace(pts, quality)
+
+
+# Named simulated GPS fixtures. "good"/"poor" keep their original meaning (the galli walk).
+FIXTURES = {
+    "good": lambda: simulated_galli_trace("good"),
+    "poor": lambda: simulated_galli_trace("poor"),
+    "galli": lambda: simulated_galli_trace("good"),
+    "diagonal": lambda: simulated_diagonal_trace("good"),
+    "diagonal_poor": lambda: simulated_diagonal_trace("poor"),
+}
+
+
+def simulated_trace(fixture: str) -> list[dict]:
+    if fixture not in FIXTURES:
+        raise KeyError(fixture)
+    return FIXTURES[fixture]()

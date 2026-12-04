@@ -5,6 +5,8 @@ import { speak } from "@/lib/speech";
 import VoiceInput, { Provider } from "./VoiceInput";
 import { ACTION_LABEL, MetroLine, MODE_LABEL, Section, StatusChip, useApp } from "./shared";
 
+const DEMO_DIAGONAL = "Shiv Mandir se seedha Sharma Medical tak jao, wahan se tirchi wali nayi sadak pakdo, seedha Main Market pahunch jaoge. Sab gaadiyan ja sakti hain.";
+const FIXTURE_LABEL: Record<string, string> = { good: "galli walk", poor: "galli walk (poor quality)", galli: "galli walk", diagonal: "diagonal road walk", diagonal_poor: "diagonal road walk (poor quality)" };
 const DEMO = "Mandir se seedha jao, Sharma medical store ke bagal wali gali se left lo, phir pehle chowk se right lekar market pahunch jaoge. Bike nikal sakti hai, lekin car nahi.";
 const ACCESS_TEXT: Record<string, string> = { reported_allowed: "reported allowed", reported_not_allowed: "reported not allowed", unknown: "unknown" };
 
@@ -99,7 +101,8 @@ export default function ContributeTab() {
           placeholder="Describe the whole route from start to end, in any language." />
         <div className="mt-3 flex gap-2">
           <button className="btn-primary flex-1" disabled={!speech.text.trim()} onClick={extract}>Understand my route</button>
-          <button className="btn-ghost" onClick={() => setSpeech({ text: DEMO, provider: "typed_text" })} title="Fills the synthetic demo sentence">Demo text</button>
+          <button className="btn-ghost" onClick={() => setSpeech({ text: DEMO, provider: "typed_text" })} title="Fills the synthetic galli demo sentence">Demo: galli</button>
+          <button className="btn-ghost" onClick={() => setSpeech({ text: DEMO_DIAGONAL, provider: "typed_text" })} title="Fills the synthetic diagonal road demo sentence">Demo: diagonal</button>
         </div>
       </Section>
 
@@ -107,7 +110,7 @@ export default function ContributeTab() {
         <Section title="Here is what I understood" right={<span className="chip bg-stone-100" title={ex.extractor_note}>{ex.extractor}</span>}>
           <MetroLine items={ex.checkpoints.map((c: any) => ({
             sequence: c.sequence, action: c.action, title: `${ACTION_LABEL[c.action]?.label}: ${c.landmark || "?"}`,
-            subtitle: [c.road_type === "gali" ? "via gali / lane" : null, c.resolution_status.replace(/_/g, " ")].filter(Boolean).join(" · "),
+            subtitle: [c.road_type === "gali" ? "via gali / lane" : null, c.action === "pass" && ex.road_label ? `then ${ex.road_label} (new road)` : null, c.resolution_status.replace(/_/g, " ")].filter(Boolean).join(" · "),
           }))} />
           <div className="mb-3 flex flex-wrap gap-1.5">
             {Object.entries(ex.reported_accessibility).map(([m, v]: any) => (
@@ -164,8 +167,8 @@ export default function ContributeTab() {
             <div className="space-y-2">
               <p className="text-sm text-stone-600">Voice gives the meaning; geometry needs evidence. A voice-only draft is saved but never routable.</p>
               <label className="flex gap-2 text-sm"><input type="checkbox" checked={gpsConsent} onChange={(e) => setGpsConsent(e.target.checked)} /> I consent to sharing this trace for verification (only the new connection is published).</label>
-              <button className="btn-teal w-full" onClick={() => attach("simulated_fixture", "good")}>Attach labelled SIMULATED walk trace</button>
-              <button className="btn-ghost w-full" onClick={() => attach("simulated_fixture", "poor")}>Try a SIMULATED poor-quality trace</button>
+              <button className="btn-teal w-full" onClick={() => attach("simulated_fixture", "auto")}>Attach labelled SIMULATED walk trace (matches your description)</button>
+              <button className="btn-ghost w-full" onClick={() => attach("simulated_fixture", "auto_poor")}>Try a SIMULATED poor-quality trace</button>
               {recording ? (
                 <button className="btn w-full bg-red-600 text-white" onClick={stopGps}>■ Stop recording ({recording.pts.length} points)</button>
               ) : (
@@ -176,6 +179,7 @@ export default function ContributeTab() {
           )}
           {evidence && (
             <div className={`mt-3 rounded-xl p-3 text-sm ${evidence.quality.accepted && !evidence.problems.length && !evidence.mismatches.length ? "bg-teal-50 text-teal-900" : "bg-red-50 text-red-900"}`}>
+              {evidence.fixture && <div className="mb-1 text-xs font-semibold uppercase tracking-wide opacity-70">Simulated fixture: {FIXTURE_LABEL[evidence.fixture] || evidence.fixture}</div>}
               <div className="font-semibold">GPS quality: {evidence.quality.accepted ? "accepted" : "rejected"} · {evidence.quality.points} points · median ±{evidence.quality.median_accuracy_m} m · max gap {evidence.quality.max_gap_m} m</div>
               {[...evidence.quality.reasons, ...evidence.problems, ...evidence.mismatches].map((r: string) => <div key={r}>• {r}</div>)}
               {evidence.connections.map((c: any) => <div key={c.from_node}>• New off-network connection found: {c.distance_m} m between {c.from_node} and {c.to_node} (kept as recorded, not snapped).</div>)}
