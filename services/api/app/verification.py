@@ -20,6 +20,7 @@ from .models import AuditLog, CommunityRoute, Confirmation, GpsEvidence, Landmar
 MODES = ["walking", "bicycle", "motorbike", "car"]
 ON_NETWORK_M = 12.0      # a point this close to an existing road is "on" that road
 JUNCTION_M = 30.0        # a new edge must end within this distance of an existing node
+MERGE_M = 60.0           # a new road meeting an existing one at a shallow angle may run alongside it this far
 MIN_INDEPENDENT = 2      # independent confirmations required
 QUALITY = {"min_points": 8, "max_median_accuracy_m": 20.0, "max_point_accuracy_m": 35.0, "max_gap_m": 40.0}
 CLOSURE_REPORTS_TO_SUSPEND = 2
@@ -84,15 +85,33 @@ def find_new_connections(db: Session, coords: list[list[float]], trace: list[dic
         n = min(nodes, key=lambda n: haversine(p["lat"], p["lng"], n.lat, n.lng))
         return n, haversine(p["lat"], p["lng"], n.lat, n.lng)
 
+    def junction(i: int, step: int) -> tuple:
+        """Nearest node to the run's end. A road that merges into an existing one at a shallow angle sits
+        within ON_NETWORK_M of it for a few fixes before the junction, so follow the trace along the
+        existing road (at most MERGE_M, never into another off-network run) until a junction is in reach."""
+        n, d = nearest(trace[i])
+        extra, travelled = [], 0.0
+        while d > JUNCTION_M:
+            j = i + step
+            if j < 0 or j >= len(trace) or off[j]:
+                break
+            travelled += haversine(trace[i]["lat"], trace[i]["lng"], trace[j]["lat"], trace[j]["lng"])
+            if travelled > MERGE_M:
+                break
+            i = j
+            extra.append(j)
+            n, d = nearest(trace[i])
+        return n, d, extra
+
     for r in runs:
-        first, last = trace[r[0]], trace[r[-1]]
-        a, da = nearest(first)
-        b, db_ = nearest(last)
+        a, da, before = junction(r[0], -1)
+        b, db_, after = junction(r[-1], 1)
         if da > JUNCTION_M or db_ > JUNCTION_M or a.id == b.id:
             problems.append(f"An off-network section ({len(r)} points) does not start and end at two known junctions "
                             f"(distances {round(da)} m and {round(db_)} m).")
             continue
-        geom = [[a.lng, a.lat]] + [[trace[i]["lng"], trace[i]["lat"]] for i in r] + [[b.lng, b.lat]]
+        idx = list(reversed(before)) + r + after
+        geom = [[a.lng, a.lat]] + [[trace[i]["lng"], trace[i]["lat"]] for i in idx] + [[b.lng, b.lat]]
         connections.append({"from_node": a.id, "to_node": b.id, "geometry": geom,
                             "distance_m": round(polyline_length(geom), 1), "points": len(r)})
     return {"connections": connections, "problems": problems}

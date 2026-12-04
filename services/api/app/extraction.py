@@ -38,6 +38,13 @@ MODE_WORDS = {
     "car": ["car", "gaadi", "gadi", "kaar", "four wheeler", "कार", "गाड़ी", "गाडी", "ਕਾਰ", "ਗੱਡੀ"],
     "walking": ["paidal", "pedal", "walk", "walking", "on foot", "पैदल", "ਪੈਦਲ"],
 }
+# "All vehicles can go" names no single mode, so it reports every mode (walking included) as allowed.
+ALL_MODE_WORDS = ["sab gaadiyan", "sab gadiyan", "sab gaadiya", "sabhi gaadiyan", "saari gaadiyan", "sari gaadiyan",
+                  "har gaadi", "koi bhi gaadi", "all vehicles", "every vehicle", "sab kuch ja sakta",
+                  "सब गाड़ियां", "सब गाड़ियाँ", "सभी गाड़ियां", "सभी गाड़ियाँ", "सारी गाड़ियां", "ਸਾਰੀਆਂ ਗੱਡੀਆਂ"]
+# Words for a new diagonal road ("tirchi sadak"), used to name the contributed connection.
+DIAGONAL_WORDS = ["tirchi", "tirchhi", "tirchi wali", "tedhi sadak", "diagonal", "तिरछी", "तिरछा", "ਤਿਰਛੀ"]
+DIAGONAL_LABEL = "Tirchi Sadak"
 NEGATIONS = ["nahi", "nahin", "nai", "na", "not", "no", "cannot", "can t", "cant", "mana", "नहीं", "नही",
              "ਨਹੀਂ", "ਨਹੀ", "nahi ja", "nahin ja"]
 CLAUSE_MARK = "zzclause"
@@ -45,6 +52,11 @@ CLAUSE_SPLIT = re.compile(r"(?: zzclause | phir | fir | then | uske baad | iske 
                           r" lekin | but | magar | par | पर | लेकिन | ਪਰ | ਲੇਕਿਨ )")
 GALI_WORDS = ["gali", "galli", "lane", "गली", "ਗਲੀ", "bylane", "kucha"]
 UNCLEAR_MARKERS = ["[inaudible]", "[unclear]", "[noise]", "???", "…", "..."]
+
+
+def road_label(text: str) -> str | None:
+    """A spoken name for the new road itself, e.g. 'tirchi wali nayi sadak' -> 'Tirchi Sadak'."""
+    return DIAGONAL_LABEL if _find_words(mark_clauses(text), DIAGONAL_WORDS) else None
 
 
 def detect_languages(text: str) -> list[str]:
@@ -99,7 +111,11 @@ def parse_mode_claims(t: str) -> dict:
     claims = {m: "unknown" for m in MODES}
     for _, clause in _clauses(mark_clauses(t)):
         found = []
+        if _find_words(clause, ALL_MODE_WORDS):
+            found = list(MODES)
         for mode, words in MODE_WORDS.items():
+            if mode in found:
+                continue
             if _find_words(clause, words):
                 found.append(mode)
         if not found:
@@ -284,6 +300,7 @@ def validate(raw: dict, text: str, extractor: str) -> dict:
         "extractor": extractor,
         "transcript_unclear": raw.get("transcript_unclear", False),
         "answered": raw.get("answered", []),
+        "road_label": road_label(text),
     }
     return refresh(ex, extra_questions=raw.get("llm_questions", []))
 
